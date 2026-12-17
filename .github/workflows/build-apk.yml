@@ -49,12 +49,12 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          docker run --rm --shm-size=2g --entrypoint /bin/bash \
+          docker run --rm --shm-size=2g \
             -e UNITY_EMAIL -e UNITY_PASSWORD \
             -v "$GITHUB_WORKSPACE":/project \
             -w /project \
             unityci/editor:ubuntu-2022.3.41f1-android-3 \
-            /bin/bash /project/ci/inner-build.sh
+            bash /project/ci/inner-build.sh
 
       - name: Upload APK
         if: always()
