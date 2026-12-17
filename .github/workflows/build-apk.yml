@@ -1,0 +1,50 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Unity Android build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Download project archive from Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "RaldiModded18_Android.7z" --dir .
+          ls -la
+          7z x RaldiModded18_Android.7z -y
+          ls -la RaldiModded18_Android | head
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: RaldiModded18_Android/Library
+          key: Library-RaldiModded18-${{ github.run_id }}
+          restore-keys: |
+            Library-RaldiModded18-
+
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: RaldiModded18_Android
+          unityVersion: 2022.3.41f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          androidTargetArchitectures: ARM64
+          buildName: RaldiModded18
+          buildsPath: build
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaldiModded18-apk
+          path: build/**/*.apk
