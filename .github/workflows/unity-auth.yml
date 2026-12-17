@@ -1,0 +1,28 @@
+name: Unity Auth Helper
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: start / submit
+        required: true
+        default: start
+      arg:
+        description: code or link or flow id
+        required: false
+        default: ''
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run helper
+        env:
+          MODE: ${{ inputs.mode }}
+          ARG: ${{ inputs.arg }}
+          RECOVERY_EMAIL: ${{ secrets.RECOVERY_EMAIL }}
+          UNITY_NEW_PASSWORD: ${{ secrets.UNITY_NEW_PASSWORD }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages requests
+          python3 tools/unity_auth.py
