@@ -11,12 +11,14 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Download project archive from Releases
+      - name: Download project archive chunks from Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern "RaldiModded18_Android.7z" --dir .
-          ls -la
+          mkdir -p parts
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "RaldiModded18_Android.7z.part*" --dir parts
+          cat parts/RaldiModded18_Android.7z.part* > RaldiModded18_Android.7z
+          ls -la RaldiModded18_Android.7z
           7z x RaldiModded18_Android.7z -y
           ls -la RaldiModded18_Android | head
 
