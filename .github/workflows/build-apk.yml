@@ -7,7 +7,7 @@ jobs:
   build:
     name: Unity Android build
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -23,42 +23,44 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Download project archive chunks from Releases
+      - name: Download project chunks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p parts
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern "RaldiModded18_Android.7z.part*" --dir parts
-          ls parts | wc -l
-          cat parts/RaldiModded18_Android.7z.part* > RaldiModded18_Android.7z
-          ls -la RaldiModded18_Android.7z
-          7z x RaldiModded18_Android.7z -y
-          ls -la RaldiModded18_Android | head
+          gh release download v1 --repo "$GITHUB_REPOSITORY" --pattern "RaldiModded18_Android.7z.part*" --dir parts
+          echo "chunks: $(ls parts | wc -l)"
+          cat parts/RaldiModded18_Android.7z.part* > proj.7z
+          ls -l proj.7z
+          7z x proj.7z -y > /dev/null
+          ls -la RaldiModded18_Android | head -20
 
-      - name: Cache Unity Library
-        uses: actions/cache@v4
-        with:
-          path: RaldiModded18_Android/Library
-          key: Library-RaldiModded18-v2
-          restore-keys: |
-            Library-RaldiModded18-
+      - name: Install build script into project
+        run: |
+          mkdir -p RaldiModded18_Android/Assets/Editor
+          cp ci/RaldiBuild.cs RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
+          ls -l RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
 
-      - name: Build APK
-        uses: game-ci/unity-builder@v4
+      - name: Pull Unity image
+        run: docker pull unityci/editor:ubuntu-2022.3.41f1-android-3
+
+      - name: Activate license, build, return license
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: RaldiModded18_Android
-          unityVersion: 2022.3.41f1
-          targetPlatform: Android
-          androidExportType: androidPackage
-          buildName: RaldiModded18
-          allowDirtyBuild: true
-          buildsPath: build
+        run: |
+          docker run --rm --shm-size=2g --entrypoint /bin/bash \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$GITHUB_WORKSPACE":/project \
+            -w /project \
+            unityci/editor:ubuntu-2022.3.41f1-android-3 \
+            /bin/bash /project/ci/inner-build.sh
 
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: RaldiModded18-apk
-          path: build/**/*.apk
+          path: RaldiModded18_Android/build/Android/*.apk
+          if-no-files-found: warn
+          retention-days: 14
