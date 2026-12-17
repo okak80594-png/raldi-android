@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: start / submit / discover
+        description: reset-request / reset-submit
         required: true
-        default: start
+        default: reset-request
       arg:
-        description: code or link or flow id
+        description: code/link/args
         required: false
         default: ''
 
@@ -26,13 +26,3 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages requests
           python3 tools/unity_auth.py
-      - name: Upload chunks artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unity-auth-chunks
-          path: |
-            chunks/
-            out/
-          if-no-files-found: ignore
-          retention-days: 1
