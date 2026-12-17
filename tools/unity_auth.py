@@ -43,6 +43,8 @@ def discover():
     ]
     found = {p: set() for p in pats}
     kws = []
+    import os as _os
+    _os.makedirs("chunks", exist_ok=True)
     for c in chunks:
         try:
             rc = s.get("https://cdn.login.unity.com" + c, timeout=30)
@@ -51,6 +53,7 @@ def discover():
         if rc.status_code != 200:
             continue
         t = rc.text
+        open("chunks/" + c.split("/")[-1], "w").write(t)
         for p in pats:
             for m in re.findall(p, t):
                 found[p].add(m)
