@@ -53,8 +53,8 @@ jobs:
           unityVersion: 2022.3.41f1
           targetPlatform: Android
           androidExportType: androidPackage
-          androidTargetArchitectures: ARM64
           buildName: RaldiModded18
+          allowDirtyBuild: true
           buildsPath: build
 
       - name: Upload APK
