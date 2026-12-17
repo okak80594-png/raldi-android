@@ -8,52 +8,60 @@ def show(label, r):
     print("====", label, r.status_code, r.headers.get("content-type"))
     print("history:", [(h.status_code, h.headers.get("location")) for h in r.history])
     txt = r.text
-    print(txt[:6000])
+    print(txt[:5000])
     return r
+
+def discover():
+    s = requests.Session()
+    s.headers.update({"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"})
+    r = s.get(BASE + "/en/sign-in", timeout=40)
+    print("SIGNIN", r.status_code, r.url, len(r.text))
+    chunks = sorted(set(re.findall(r'/_next/static/chunks/[A-Za-z0-9_\-\.]+\.js', r.text)))
+    print("CHUNKS", len(chunks))
+    pats = [
+        r'/self-service/[A-Za-z0-9_/\-]+',
+        r'/v1/[A-Za-z0-9_/\-\.{}]+',
+        r'/api/[A-Za-z0-9_/\-\.{}]+',
+        r'https://api\.unity\.com/[A-Za-z0-9_/\-\.{}?=&]+',
+        r'passwordReset[A-Za-z0-9_\.\-]*',
+        r'resetPassword[A-Za-z0-9_\.\-]*',
+        r'[A-Za-z0-9_\-]*forgot[A-Za-z0-9_\-]*',
+        r'[A-Za-z0-9_\-]*recovery[A-Za-z0-9_\-]*',
+    ]
+    found = {p: set() for p in pats}
+    kw = []
+    for i, c in enumerate(chunks):
+        try:
+            rc = s.get("https://cdn.login.unity.com" + c, timeout=30)
+        except Exception as e:
+            print("chunk err", c, e); continue
+        if rc.status_code != 200:
+            print("chunk status", rc.status_code, c); continue
+        t = rc.text
+        for p in pats:
+            for m in re.findall(p, t):
+                found[p].add(m)
+        for m in re.finditer(r'(?i)(forgot|password-reset|passwordResetRequest|reset-password|recovery)', t):
+            a = max(0, m.start()-160); b = min(len(t), m.end()+220)
+            kw.append(t[a:b])
+    for p, vals in found.items():
+        print("PAT", p, "=>", sorted(vals)[:80])
+    seen = set(); out = 0
+    for k in kw:
+        if k in seen: continue
+        seen.add(k)
+        if len(seen) <= 60:
+            print("KW", k.replace("\n", " ")[:400])
+    print("KW_TOTAL", len(seen))
 
 def start():
     s = requests.Session()
     s.headers.update({"User-Agent": UA, "Accept": "application/json"})
-    email = os.environ.get("RECOVERY_EMAIL") or "ilarionovilarion7@gmail.com"
     r = s.get(BASE + "/self-service/recovery/api", params={"return_to": "https://id.unity.com/"}, timeout=40)
     show("init recovery api", r)
-    try:
-        flow = r.json()
-    except Exception as e:
-        print("not json", e); return
-    action = flow.get("ui", {}).get("action")
-    csrf = ""
-    for n in flow.get("ui", {}).get("nodes", []):
-        if n.get("name") == "csrf_token":
-            csrf = n.get("attributes", {}).get("value", "")
-    print("ACTION", action, "CSRF", csrf[:20], "flowid", flow.get("id"))
-    payload = {"method": "link", "email": email, "csrf_token": csrf}
-    headers = {"Accept": "application/json", "Content-Type": "application/json", "User-Agent": UA, "Origin": BASE, "Referer": action or BASE}
-    r2 = s.post(action, json=payload, headers=headers, timeout=40)
-    show("submit recovery", r2)
-    print("COOKIES", s.cookies.get_dict())
 
 def submit():
-    code = os.environ.get("ARG", "")
-    s = requests.Session()
-    s.headers.update({"User-Agent": UA, "Accept": "application/json"})
-    # Try to use link/code from arg: if URL, extract flow and code
-    flow_id = None
-    token = code
-    m = re.search(r'flow=([^&\s]+)', code)
-    if m:
-        flow_id = m.group(1)
-    m2 = re.search(r'code=([^&\s]+)', code)
-    if m2:
-        token = m2.group(1)
-    print("flow_id", flow_id, "token", token[:12])
-    if flow_id:
-        r = s.get(BASE + "/self-service/recovery/flows", params={"id": flow_id}, timeout=40)
-        show("get flow", r)
-    else:
-        print("need flow id")
-        return
-    # to be implemented after seeing start response
+    print("submit placeholder", os.environ.get("ARG","")[:50])
 
 if __name__ == "__main__":
     mode = os.environ.get("MODE", "start")
@@ -61,3 +69,5 @@ if __name__ == "__main__":
         start()
     elif mode == "submit":
         submit()
+    elif mode == "discover":
+        discover()
