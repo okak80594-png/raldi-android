@@ -40,6 +40,17 @@ jobs:
           mkdir -p RaldiModded18_Android/Assets/Editor
           cp ci/RaldiBuild.cs RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
           ls -l RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
+          # AssetRipper dumped ComputeShader objects without source; Unity hangs compiling them
+          rm -rf RaldiModded18_Android/Assets/ComputeShader RaldiModded18_Android/Assets/ComputeShader.meta
+          echo "removed broken ComputeShader assets"
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: RaldiModded18_Android/Library
+          key: raldi-library-v2-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            raldi-library-v2-
 
       - name: Pull Unity image
         run: docker pull unityci/editor:ubuntu-2022.3.41f1-android-3
