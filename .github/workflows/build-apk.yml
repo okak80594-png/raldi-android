@@ -40,6 +40,10 @@ jobs:
           mkdir -p RaldiModded18_Android/Assets/Editor
           cp ci/RaldiBuild.cs RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
           ls -l RaldiModded18_Android/Assets/Editor/RaldiBuild.cs
+          # AssetRipper dropped P/Invoke tables from these plugins; restore original DryWetMidi and stub FluidMidi native calls
+          cp ci/Melanchall.DryWetMidi.dll RaldiModded18_Android/Assets/Plugins/Melanchall.DryWetMidi.dll
+          cp ci/ThunkMonkey.FluidMidi.Runtime.dll RaldiModded18_Android/Assets/Plugins/ThunkMonkey.FluidMidi.Runtime.dll
+          ls -l RaldiModded18_Android/Assets/Plugins/Melanchall.DryWetMidi.dll RaldiModded18_Android/Assets/Plugins/ThunkMonkey.FluidMidi.Runtime.dll
           # AssetRipper dumped ComputeShader objects without source; Unity hangs compiling them
           rm -rf RaldiModded18_Android/Assets/ComputeShader RaldiModded18_Android/Assets/ComputeShader.meta
           echo "removed broken ComputeShader assets"
