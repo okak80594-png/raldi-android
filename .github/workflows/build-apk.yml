@@ -53,6 +53,23 @@ jobs:
           print('builtin shader refs before/after:', before, s.count('guid: 0000000000000000f000000000000000'))
           EOF
           grep -c -E "fileID: (45|46), guid: 0000000000000000f000000000000000" RaldiModded18_Android/ProjectSettings/GraphicsSettings.asset || true
+          # AssetRipper dropped the IMAGE_FILE_DLL flag from plugin DLLs, so the Unity linker treats them as executables and crashes
+          python3 - <<'EOF'
+          import pathlib, struct
+          for p in pathlib.Path('RaldiModded18_Android/Assets').rglob('*.dll'):
+              b = bytearray(p.read_bytes())
+              if b[:2] != b'MZ':
+                  continue
+              pe = struct.unpack_from('<I', b, 0x3c)[0]
+              if b[pe:pe+4] != b'PE\0\0':
+                  continue
+              off = pe + 22
+              ch = struct.unpack_from('<H', b, off)[0]
+              if not (ch & 0x2000):
+                  struct.pack_into('<H', b, off, ch | 0x2000)
+                  p.write_bytes(b)
+                  print('fixed DLL flag:', p)
+          EOF
 
       - name: Cache Unity Library
         uses: actions/cache@v4
