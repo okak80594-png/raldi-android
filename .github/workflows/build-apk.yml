@@ -43,6 +43,16 @@ jobs:
           # AssetRipper dumped ComputeShader objects without source; Unity hangs compiling them
           rm -rf RaldiModded18_Android/Assets/ComputeShader RaldiModded18_Android/Assets/ComputeShader.meta
           echo "removed broken ComputeShader assets"
+          python3 - <<'EOF'
+          import re
+          p = 'RaldiModded18_Android/ProjectSettings/GraphicsSettings.asset'
+          s = open(p).read()
+          before = s.count('guid: 0000000000000000f000000000000000')
+          s = re.sub(r'\n\s*- \{fileID: (?:45|46), guid: 0000000000000000f000000000000000, type: 0\}', '', s)
+          open(p, 'w').write(s)
+          print('builtin shader refs before/after:', before, s.count('guid: 0000000000000000f000000000000000'))
+          EOF
+          grep -c -E "fileID: (45|46), guid: 0000000000000000f000000000000000" RaldiModded18_Android/ProjectSettings/GraphicsSettings.asset || true
 
       - name: Cache Unity Library
         uses: actions/cache@v4
@@ -60,7 +70,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          docker run --rm --shm-size=2g \
+          timeout 170m docker run --rm --shm-size=2g \
             -e UNITY_EMAIL -e UNITY_PASSWORD \
             -v "$GITHUB_WORKSPACE":/project \
             -w /project \
